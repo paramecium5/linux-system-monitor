@@ -1,0 +1,31 @@
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=Asia/Taipei
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        bash \
+        cron \
+        openssh-client \
+        procps \
+        sed \
+        gawk \
+        tzdata \
+        ca-certificates \
+    && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY monitor.sh config.env hosts.txt.example ./
+COPY lib/ ./lib/
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+
+RUN chmod +x /app/monitor.sh /usr/local/bin/entrypoint.sh \
+    && mkdir -p /app/data
+
+RUN printf 'SHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n*/5 * * * * root /app/monitor.sh >> /app/data/cron.log 2>&1\n' \
+    > /etc/cron.d/linux-monitor \
+    && chmod 0644 /etc/cron.d/linux-monitor
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

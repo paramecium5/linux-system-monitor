@@ -1,0 +1,24 @@
+# === 安全紅線：絕對禁止上傳 SSH 私鑰、憑證與機密 ===
+id_ed25519
+id_ed25519*
+id_rsa
+id_rsa*
+*.pem
+*.key
+.ssh/
+.env
+*token*
+*secret*
+
+# === 執行期產出（會持續變動且每台機器不同） ===
+data/
+*.log
+*.csv
+
+# === 個人/當日教室的主機清單（版控只保留 hosts.txt.example） ===
+hosts.txt
+
+# === 作業系統雜檔 ===
+*:Zone.Identifier
+.DS_Store
+Thumbs.db

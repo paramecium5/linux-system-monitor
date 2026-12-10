@@ -1,0 +1,34 @@
+services:
+  monitor:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.monitor
+    container_name: linux-monitor
+    restart: unless-stopped
+    volumes:
+      - ./config.env:/app/config.env:ro
+      - ./hosts.txt:/app/hosts.txt:ro
+      - ./data:/app/data
+      - ${HOME}/.ssh:/root/.ssh-host:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: linux-monitor-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - TZ=Asia/Taipei
+      - GF_INSTALL_PLUGINS=marcusolsson-csv-datasource
+      - GF_PLUGIN_ALLOW_LOCAL_MODE=true
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/system-monitor.json
+    volumes:
+      - ./data:/var/lib/grafana/csv:ro
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - monitor

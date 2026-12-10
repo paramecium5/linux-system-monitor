@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>開源軟體實務 — 期末專題說明</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b1120; --card: #151d30; --card-2: #1c2842;
+    --accent: #38bdf8; --accent-2: #a78bfa; --green: #34d399;
+    --amber: #fbbf24; --red: #f87171;
+    --text: #e2e8f0; --muted: #94a3b8; --border: #2a3854;
+  }
+  .reveal { font-family: 'Noto Sans TC', sans-serif; color: var(--text); font-weight: 300; }
+  .reveal-viewport { background: var(--bg); }
+  .reveal .slides section { text-align: left; padding: 10px 6px; }
+  .reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+    font-family: 'Noto Sans TC', sans-serif; color: #fff; font-weight: 700;
+    text-transform: none; letter-spacing: 0.5px; line-height: 1.3;
+  }
+  .reveal h1 { font-size: 2.5em; }
+  .reveal h2 { font-size: 1.62em; margin-bottom: 0.42em; }
+  .reveal h3 { font-size: 1.18em; color: var(--accent); }
+  .reveal p, .reveal li { font-size: 1.0em; line-height: 1.55; }
+  .reveal strong { color: var(--accent); font-weight: 700; }
+  .reveal em { color: var(--amber); font-style: normal; font-weight: 500; }
+  .reveal code {
+    font-family: 'JetBrains Mono', monospace; background: #0a1322;
+    color: var(--green); padding: 2px 8px; border-radius: 5px; font-size: 0.95em;
+  }
+  .reveal pre { width: 100%; box-shadow: none; font-size: 0.8em; margin: 14px 0; }
+  .reveal pre code {
+    background: #0a1322; border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 22px; display: block; line-height: 1.55; color: #cbd5e1;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px 24px; margin: 12px 0;
+  }
+  .card-accent { border-left: 4px solid var(--accent); }
+  .card-green  { border-left: 4px solid var(--green); }
+  .card-amber  { border-left: 4px solid var(--amber); }
+  .card-purple { border-left: 4px solid var(--accent-2); }
+  .card-red    { border-left: 4px solid var(--red); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .center { text-align: center; }
+  .lead { font-size: 1.08em; color: var(--muted); }
+  .muted { color: var(--muted); }
+  .footnote { font-size: 0.8em; color: var(--muted); margin-top: 8px; }
+  .reveal table { font-size: 0.88em; margin: 10px 0; width: 100%; }
+  .reveal table th {
+    background: var(--card-2); color: #fff; border: 1px solid var(--border); padding: 10px 14px;
+  }
+  .reveal table td { border: 1px solid var(--border); padding: 9px 14px; background: var(--card); }
+  .reveal table td strong { color: var(--accent); }
+  .pill {
+    display: inline-block; font-family: 'JetBrains Mono', monospace;
+    background: var(--card-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 12px; font-size: 0.9em; color: var(--green);
+  }
+  .week-label {
+    font-family: 'JetBrains Mono', monospace; color: var(--accent-2);
+    font-size: 0.92em; letter-spacing: 2px;
+  }
+  .hr { height: 1px; background: var(--border); margin: 12px 0; border: none; }
+  ul.clean { list-style: none; padding-left: 0; }
+  ul.clean li { padding: 6px 0 6px 28px; position: relative; }
+  ul.clean li::before { content: "▸"; color: var(--accent); position: absolute; left: 4px; }
+  .quiz-badge {
+    display: inline-block; background: rgba(167,139,250,0.15); color: var(--accent-2);
+    border: 1px solid var(--accent-2); border-radius: 20px; padding: 3px 16px;
+    font-size: 0.85em; font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px; margin-bottom: 9px;
+  }
+  .idea-badge {
+    display: inline-block; background: rgba(56,189,248,0.15); color: var(--accent);
+    border: 1px solid var(--accent); border-radius: 20px; padding: 3px 16px;
+    font-size: 0.85em; font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px; margin-bottom: 9px;
+  }
+  .opt {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 13px 20px; margin: 9px 0; font-size: 1.0em;
+  }
+  .opt-correct { border: 1px solid var(--green); background: rgba(52,211,153,0.10); }
+  .opt-key {
+    font-family: 'JetBrains Mono', monospace; color: var(--accent-2);
+    font-weight: 700; margin-right: 10px;
+  }
+  .opt-correct .opt-key { color: var(--green); }
+  .prac-badge {
+    display: inline-block; background: rgba(52,211,153,0.15); color: var(--green);
+    border: 1px solid var(--green); border-radius: 20px; padding: 3px 16px;
+    font-size: 0.85em; font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px; margin-bottom: 9px;
+  }
+  .expect {
+    background: rgba(56,189,248,0.08); border: 1px dashed var(--accent);
+    border-radius: 10px; padding: 13px 20px; margin-top: 12px;
+    font-size: 0.9em; color: var(--muted);
+  }
+  .expect strong { color: var(--accent); }
+  .cmt { color: #64748b; }
+  .kw  { color: #a78bfa; }
+  .hl  { color: var(--green); }
+  .out {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.84em; line-height: 1.7;
+    color: #cbd5e1; background: #0a1322; border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 20px; white-space: pre;
+  }
+  .out .g { color: var(--green); }
+  .out .r { color: var(--red); }
+  .out .a { color: var(--amber); }
+  .out .b { color: var(--accent); }
+  .out .d { color: #64748b; }
+  .big {
+    font-size: 1.3em; font-weight: 700; color: #fff; text-align: center;
+    line-height: 1.5; padding: 10px 0;
+  }
+  .recap {
+    background: linear-gradient(180deg, rgba(56,189,248,0.08), rgba(167,139,250,0.05));
+    border: 1px solid var(--border); border-radius: 14px; padding: 13px 20px; margin: 9px 0;
+  }
+  section.tight h2 { font-size: 1.45em; margin-bottom: 0.3em; }
+  section.tight h3 { font-size: 1.06em; }
+  section.tight p, section.tight li { font-size: 0.9em; line-height: 1.45; }
+  section.tight .card { padding: 12px 18px; margin: 8px 0; }
+  section.tight .opt { padding: 10px 16px; margin: 6px 0; font-size: 0.92em; }
+  section.tight pre { font-size: 0.72em; margin: 9px 0; }
+  section.tight pre code { padding: 13px 18px; }
+  section.tight table { font-size: 0.8em; }
+  section.tight .out { font-size: 0.75em; padding: 11px 16px; }
+  section.tight .expect { font-size: 0.84em; padding: 10px 16px; margin-top: 9px; }
+  section.tight ul.clean li { padding: 4px 0 4px 26px; }
+  section.tight .recap { padding: 9px 16px; margin: 6px 0; }
+  .reveal .progress { color: var(--accent); }
+  /* 提示框、選項框的文字不在 <p> 裡，需自行指定行高，否則繼承 1.0 會讓換行的文字重疊 */
+  .expect, .opt, .recap, .card { line-height: 1.55; }
+  section.tight .expect, section.tight .opt, section.tight .recap { line-height: 1.5; }
+  .reveal table th, .reveal table td { line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+
+<!-- 1 標題 -->
+<section data-background-color="#0b1120">
+  <div class="center">
+    <div class="week-label">FINAL PROJECT · 期末專題說明</div>
+    <h1 style="margin: 18px 0 10px;">多機遠端監控系統</h1>
+    <p class="lead" style="font-size:1.2em;">一套會自己定時巡邏、會判斷、會留紀錄，而且知道哪台失聯的監控系統</p>
+    <div class="hr" style="max-width:280px; margin:26px auto;"></div>
+    <p class="muted">開源軟體實務</p>
+  </div>
+</section>
+
+<!-- 2 目標 -->
+<section data-background-color="#0b1120">
+  <h2>這個專題要你做什麼</h2>
+  <div class="card card-accent">
+    <p style="font-size:1.08em;">寫出一套能自動監控<strong>多台 Linux 機器</strong>的系統：
+       <em>定時</em>收集各台的狀態、<em>判斷</em>是否異常、<em>記錄</em>下來，並在機器連不上時<em>正確辨識</em>出來。</p>
+  </div>
+  <div class="card card-green">
+    <h3>為什麼是這個題目</h3>
+    <p>任何一間有伺服器的公司，都需要有人知道「機器還活著嗎、硬碟快滿了嗎」。人不可能 24 小時盯著螢幕，所以這件事必須自動化——
+       這就是維運工程師每天在做的事。</p>
+  </div>
+  <div class="card card-amber">
+    <p><strong>沒有標準答案的程式碼。</strong>同樣的需求可以有很多種寫法；評分看的是你的系統<em>真的能跑、真的會判斷、真的留得下紀錄</em>。</p>
+  </div>
+</section>
+
+<!-- 3 基本資訊 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>基本資訊</h2>
+  <table>
+    <tr><th>項目</th><th>內容</th></tr>
+    <tr><td>形式</td><td>分組進行，全班 15 組，沿用第 8 週的分組</td></tr>
+    <tr><td>佔學期成績</td><td><strong>40%</strong>。專題 100 分＝<strong>上台報告 50 分</strong>＋<strong>繳交成果 50 分</strong></td></tr>
+    <tr><td>第 14 週</td><td>12/15 說明上台報告注意事項，其餘時間分組討論、實作</td></tr>
+    <tr><td>報告簡報上傳</td><td><strong>12/21（一）23:59 前</strong>，全部 15 組</td></tr>
+    <tr><td>上台報告</td><td>第 15、16 週（12/22、12/29），<strong>每一組都要上台</strong></td></tr>
+    <tr><td>最終繳交</td><td><strong>1/12（二）23:59 前</strong>，以組為單位上傳</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card card-green">
+      <h3>全組同分</h3>
+      <p>專題以組為單位評分，不細分每個人做了多少。</p>
+    </div>
+    <div class="card card-red">
+      <h3>但前提是每個人都有參與</h3>
+      <p>確認有組員全程未參與，該員以 <strong>0 分</strong>計。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 系統長什麼樣 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>做完之後，它長這個樣子</h2>
+  <div style="display:grid; grid-template-columns: 1fr 40px 1fr 40px 1fr; gap:6px; align-items:center;">
+    <div class="card card-purple center" style="margin:4px 0;"><p><strong>cron</strong><br><span class="muted" style="font-size:0.85em;">每 5 分鐘叫醒一次</span></p></div>
+    <div class="center" style="font-size:1.5em; color:#38bdf8;">⟶</div>
+    <div class="card card-accent center" style="margin:4px 0;"><p><strong>你的監控腳本</strong><br><span class="muted" style="font-size:0.85em;">讀主機清單，逐台連過去</span></p></div>
+    <div class="center" style="font-size:1.5em; color:#38bdf8;">⟶</div>
+    <div class="card card-green center" style="margin:4px 0;"><p><strong>多台機器</strong><br><span class="muted" style="font-size:0.85em;">取回磁碟、記憶體……</span></p></div>
+  </div>
+  <p>每一輪跑完，留下三樣東西：</p>
+  <div class="out" style="font-size:0.74em;"><span class="d"># ① 總表（給人看）</span>
+HOST                 STATUS        DISK   MEM
+node1@192.168.1.10   OK             47%   38%
+node2@192.168.1.11   <span class="a">WARNING</span>        91%   40%
+node3@192.168.1.12   <span class="r">UNREACHABLE</span>      -     -
+總計 3 台：正常 1／警告 1／無法連線 1
+
+<span class="d"># ② log（給除錯用）　　　③ CSV（給統計與圖表用）</span>
+2026-12-15 14:30:08 node3 UNREACHABLE      2026-12-15 14:30:01,node1@192.168.1.10,OK,47,38</div>
+  <p class="footnote">畫面僅示意，欄位與格式可以自己設計。重點是：<strong>有總表、有紀錄、分得出三種狀態、會自己定時跑</strong>。</p>
+</section>
+
+<!-- 5 三階段 -->
+<section data-background-color="#0b1120">
+  <h2>分成三個階段，照順序完成</h2>
+  <div class="grid3">
+    <div class="card card-accent">
+      <h3>階段一</h3>
+      <p><strong>單機狀態收集</strong></p>
+      <p style="font-size:0.88em;">這一台的磁碟、記憶體、負載、程序</p>
+    </div>
+    <div class="card card-purple">
+      <h3>階段二</h3>
+      <p><strong>判斷、告警與紀錄</strong></p>
+      <p style="font-size:0.88em;">超過門檻就示警、寫 log 與 CSV、交給 cron</p>
+    </div>
+    <div class="card card-green">
+      <h3>階段三</h3>
+      <p><strong>多機遠端監控</strong></p>
+      <p style="font-size:0.88em;">金鑰登入、主機清單、總表、處理連不上的機器</p>
+    </div>
+  </div>
+  <div class="card card-amber">
+    <p><strong>每一階段都建立在前一階段之上。</strong>先把單機版做到完整可用，再擴充到多機——
+       一開始就想寫出完整系統的組，通常最後什麼都沒跑通。</p>
+  </div>
+</section>
+
+<!-- 6 階段一 -->
+<section class="tight" data-background-color="#0b1120">
+  <div class="idea-badge">階段一　單機狀態收集</div>
+  <h2>先看清楚自己這一台</h2>
+  <div class="card card-accent">
+    <p>寫一支腳本，取得本機的系統狀態並輸出，<strong>至少包含四項</strong>：</p>
+    <ul class="clean">
+      <li>磁碟使用率（百分比）</li>
+      <li>記憶體使用率（百分比）</li>
+      <li>系統負載（load average）</li>
+      <li>指定的某個程序是否還在執行</li>
+    </ul>
+  </div>
+  <div class="card card-red">
+    <p><strong>取出來的數值必須是純整數</strong>，後面才能拿來比大小。帶著 <code>%</code> 的不行，小數也不行——bash 只有整數。</p>
+  </div>
+  <div class="card card-green">
+    <p><strong>你需要的工具都學過了：</strong>第 5、6 週的 <code>df</code>、<code>free</code>、<code>/proc</code>、<code>ps</code>；
+       第 3、5 週的管線、<code>awk</code>、<code>tr</code>；小數怎麼變整數，第 8 週原理 ③。</p>
+  </div>
+</section>
+
+<!-- 7 階段二 -->
+<section class="tight" data-background-color="#0b1120">
+  <div class="idea-badge">階段二　判斷、告警與紀錄</div>
+  <h2>不只印數字，還要會判斷、會記錄</h2>
+  <div class="card card-accent">
+    <ul class="clean">
+      <li>設定門檻值，超過就判定為異常；<strong>門檻要寫成變數</strong>，方便調整</li>
+      <li>狀態至少分成兩級：正常／異常</li>
+      <li>每次檢查結果寫入 log：<strong>每行都有時間戳記</strong>，用附加的方式寫，不能覆蓋</li>
+      <li>數據另外記成 CSV：<strong>標題列只能出現一次</strong></li>
+      <li>用 cron 定時自動執行（建議每 5 分鐘）</li>
+    </ul>
+  </div>
+  <div class="card card-red">
+    <p><strong>放進 cron 之前，先在終端機手動跑通。</strong>cron 底下出錯，畫面上什麼都不會出現；腳本換了一個「家長」，拿到的環境也完全不同。</p>
+  </div>
+  <div class="card card-green">
+    <p><strong>回去看：</strong>第 9 週（退出碼、出錯就停）、第 10 週（cron 的環境、log、狀態存在檔案）。
+       兩週最後的「<em>坑與原理</em>」表，就是這一階段最常出事的地方。</p>
+  </div>
+</section>
+
+<!-- 8 階段三 -->
+<section class="tight" data-background-color="#0b1120">
+  <div class="idea-badge">階段三　多機遠端監控</div>
+  <h2>從「這一台」擴大到「好幾台」</h2>
+  <div class="card card-accent">
+    <ul class="clean">
+      <li>設定 SSH 金鑰登入，腳本連到其他機器<strong>不需要輸入密碼</strong></li>
+      <li>用一份<strong>主機清單檔案</strong>管理要監控哪些機器，不要把 IP 寫死在腳本裡</li>
+      <li>用迴圈逐一連到每台機器，取回狀態</li>
+      <li>把所有機器的狀態彙整成<strong>一張總表</strong></li>
+      <li>機器連不上時，要標示為「無法連線」——<strong>不能讓腳本卡住或當掉</strong></li>
+    </ul>
+  </div>
+  <table>
+    <tr><th>狀態</th><th>意義</th></tr>
+    <tr><td><code>OK</code></td><td>連得上，各項指標都在門檻內</td></tr>
+    <tr><td><code>WARNING</code></td><td>連得上，但有指標超過門檻</td></tr>
+    <tr><td><code>UNREACHABLE</code></td><td>完全連不上這台機器</td></tr>
+  </table>
+  <p class="footnote"><strong>回去看：</strong>第 12 週（SSH 的四個原理）、第 13 週（多主機迴圈、連線失敗的分類）。多機版的 CSV 記得多一欄主機。</p>
+</section>
+
+<!-- 9 配分 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>配分：上台報告 50 分＋繳交成果 50 分</h2>
+  <div class="grid2">
+    <div>
+      <p><strong>上台報告</strong>　<span class="muted">依 12/21 上傳的簡報，之後不能補</span></p>
+      <table>
+        <tr><th>面向</th><th>配分</th></tr>
+        <tr><td>系統展示：② 5、③ 7、④ 8、⑤ 5</td><td>25</td></tr>
+        <tr><td>做法與過程：架構、環境、困難與解法</td><td>15</td></tr>
+        <tr><td>分工：各自報告負責的部分</td><td>5</td></tr>
+        <tr><td>時間控制：10 分鐘內講完</td><td>5</td></tr>
+      </table>
+    </div>
+    <div>
+      <p><strong>繳交成果</strong>　<span class="muted">依 1/12 最終繳交的版本</span></p>
+      <table>
+        <tr><th>驗收清單</th><th>配分</th></tr>
+        <tr><td>階段一　5 項 × 2</td><td>10</td></tr>
+        <tr><td>階段二　6 項 × 2</td><td>12</td></tr>
+        <tr><td>階段三　6 項 × 4</td><td>24</td></tr>
+        <tr><td>繳交完整性　4 項 × 1</td><td>4</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card card-amber">
+    <p><strong>為什麼分成兩部分？</strong>大家的系統做到最後通常大同小異，差別在於<em>期限內實際做到了什麼、怎麼做的、怎麼分工</em>。
+       12/21 上傳的簡報裡沒有的畫面，那一項就是 0 分；之後補齊，只會反映在繳交成果上。</p>
+  </div>
+</section>
+
+<!-- 10 驗收清單 1 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>驗收清單（一）</h2>
+  <table style="font-size:0.88em;">
+    <tr><th>編號</th><th>驗收項目</th></tr>
+    <tr><td>1-1</td><td>能正確取得磁碟使用率</td></tr>
+    <tr><td>1-2</td><td>能正確取得記憶體使用率</td></tr>
+    <tr><td>1-3</td><td>能正確取得系統負載</td></tr>
+    <tr><td>1-4</td><td>能檢查指定程序是否存在</td></tr>
+    <tr><td>1-5</td><td>取得的數值為純整數，可用於數值比較（含系統負載）</td></tr>
+    <tr><td>2-1</td><td>門檻值以變數定義，可調整</td></tr>
+    <tr><td>2-2</td><td>調低門檻後，確實會觸發異常判定（不是永遠只印正常）　<strong>★ 需截圖</strong></td></tr>
+    <tr><td>2-3</td><td>log 檔每行都有時間戳記</td></tr>
+    <tr><td>2-4</td><td>log 使用附加寫入，重複執行不會蓋掉先前紀錄</td></tr>
+    <tr><td>2-5</td><td>有產出 CSV 格式的歷史數據，且標題列只出現一次</td></tr>
+    <tr><td>2-6</td><td>cron 設定正確，能自動定時執行（路徑為絕對路徑，輸出有導入 log）</td></tr>
+  </table>
+</section>
+
+<!-- 11 驗收清單 2 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>驗收清單（二）</h2>
+  <table style="font-size:0.88em;">
+    <tr><th>編號</th><th>驗收項目</th></tr>
+    <tr><td>3-1</td><td>已設定 SSH 金鑰，連線時不需輸入密碼</td></tr>
+    <tr><td>3-2</td><td>主機清單獨立成檔案，新增主機不需修改腳本</td></tr>
+    <tr><td>3-3</td><td>能以迴圈逐一取得多台機器的狀態</td></tr>
+    <tr><td>3-4</td><td>能輸出彙整多台機器的總表</td></tr>
+    <tr><td>3-5</td><td>目標機器離線時，能正確標示為無法連線　<strong>★ 需截圖</strong></td></tr>
+    <tr><td>3-6</td><td>單一台機器連不上時，不影響其他機器的檢查（不會卡住）　<strong>★ 需截圖</strong></td></tr>
+    <tr><td>4-1</td><td>程式碼齊全，能依成果說明在乾淨環境中執行</td></tr>
+    <tr><td>4-2</td><td>成果說明完備：組員分工、系統架構、執行方式、環境架設與遇到的困難</td></tr>
+    <tr><td>4-3</td><td>附上實際跑出來的執行紀錄（log 與 CSV 各一份）</td></tr>
+    <tr><td>4-4</td><td>附上 <code>crontab -l</code> 的輸出內容</td></tr>
+  </table>
+  <p class="footnote">這兩頁會放在課程平台上。繳交前，請全組對著這 21 項逐一打勾。</p>
+</section>
+
+<!-- 12 驗收方式 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>繳交成果怎麼驗收：看你交的東西，不當場操作</h2>
+  <div class="card card-accent">
+    <p>各組的環境不同（教室、虛擬機、單機模擬……），所以<strong>不採當場操作驗收</strong>，
+       而是依<em>成果簡報＋程式碼＋執行紀錄</em>，逐項對照驗收清單。</p>
+  </div>
+  <div class="card card-red">
+    <p><strong>★ 三個項目一定要附「前後對照」截圖</strong>——它們從程式碼表面看不出來：</p>
+    <ul class="clean">
+      <li><strong>2-2</strong>　門檻調低之前、之後：狀態確實從正常轉成異常</li>
+      <li><strong>3-5</strong>　讓一台機器離線之前、之後：它確實被標成無法連線</li>
+      <li><strong>3-6</strong>　那一台連不上時，<em>排在它後面的機器照樣檢查完</em></li>
+    </ul>
+  </div>
+  <div class="card card-amber">
+    <p>許多組的監控腳本<strong>從來沒被觸發過</strong>，直到最後才發現判斷邏輯是錯的。故意製造異常，是在證明你的系統真的會叫。
+       截圖無法判定時，會請該組另外重現。</p>
+  </div>
+</section>
+
+<!-- 13 製造離線 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>怎麼製造「機器離線」</h2>
+  <p>依你的環境任選一種，<strong>簡報中請註明用的是哪一種</strong>：</p>
+  <table>
+    <tr><th>環境</th><th>可以這樣做</th></tr>
+    <tr><td>真實多台<br><span class="muted" style="font-size:0.85em;">教室、筆電、多台虛擬機</span></td>
+        <td>把其中一台關機、拔網路線，或在那台停掉 SSH 服務：<code>sudo systemctl stop ssh.socket ssh</code><br>
+            <span class="muted" style="font-size:0.85em;">只停 <code>ssh</code> 不夠，較新的 Ubuntu 有人連進來時會自動再啟動；恢復時重新開機最保險</span></td></tr>
+    <tr><td>單機多帳號模擬</td>
+        <td>在主機清單放一個<strong>不存在的帳號</strong>（例如 <code>ghost@127.0.0.1</code>）或打錯的主機名稱；
+            或暫時把某個帳號的 <code>authorized_keys</code> 改名</td></tr>
+  </table>
+  <div class="card card-red">
+    <p><strong>單機模擬不要停掉 SSH 服務。</strong>所有「機器」共用同一個 SSH 服務，停掉之後全部都會變成無法連線，
+       就證明不了「其他機器仍正常檢查」——3-6 無法給分。</p>
+  </div>
+</section>
+
+<!-- 14 環境 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>多台機器從哪裡來？四種方案自己選</h2>
+  <table>
+    <tr><th>方案</th><th>優點</th><th>要注意的地方</th></tr>
+    <tr><td>教室機器<br><span class="muted" style="font-size:0.85em;">Windows＋虛擬機</span></td><td>真實多機、隨時可以發問</td><td>會還原：<strong>金鑰、<code>known_hosts</code></strong> 每次都會消失；別人要連進來需設<strong>連接埠轉送</strong>（第 12 週第 6、7 頁）</td></tr>
+    <tr><td>自備筆電組網</td><td>真實跨網路，最接近實務</td><td>用路由器組網時通常沒有對外網路</td></tr>
+    <tr><td>虛擬機</td><td>可攜、可用快照還原</td><td>筆電要夠力；<strong>網路模式要設對</strong>（第 12 週第 6、7 頁）</td></tr>
+    <tr><td>單機多帳號模擬</td><td>一台電腦就能完成</td><td>少了資料真正跨越網路的體感</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card card-green">
+      <h3>四種都能完成所有驗收項目</h3>
+      <p>單機多帳號在技術上與真實多機等價：金鑰、權限、<code>BatchMode</code>、逾時、迴圈的陷阱，一項都不會少。可以混用。</p>
+    </div>
+    <div class="card card-accent">
+      <h3>環境問題也是專題的一部分</h3>
+      <p>機器不夠、網路被擋，是維運的日常。<strong>你們怎麼解決環境問題</strong>，要寫進成果說明（4-2）。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 15 加分項 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>進階挑戰：串接開源專案（選做）</h2>
+  <p>課名叫「開源軟體實務」——實務的核心，是<strong>善用別人的開源成果，組成自己的系統</strong>。這部分<strong>不另外加分</strong>，有做的組請在報告中展示。</p>
+  <table>
+    <tr><th>方向</th><th>大致內容</th><th>難度</th></tr>
+    <tr><td>📊 視覺化儀表板</td><td>把監控數據接到開源視覺化工具，做成即時圖表</td><td>中</td></tr>
+    <tr><td>🔔 自動告警通知</td><td>異常時透過開源工具或服務發送通知</td><td>低～中</td></tr>
+    <tr><td>📦 容器化部署</td><td>用 Docker 把整套系統打包，到哪台機器都跑得起來</td><td>中～高</td></tr>
+    <tr><td>📑 日誌分析</td><td>串接開源的 log 分析工具，做進階的統計與查詢</td><td>中</td></tr>
+    <tr><td>🌐 網頁介面</td><td>做一個簡單網頁，顯示各機器的即時狀態</td><td>中</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card card-red">
+      <p><strong>先做好基底。</strong>基底沒完成卻花時間串工具，報告和繳交都拿不到分數。</p>
+    </div>
+    <div class="card card-green">
+      <p><strong>CSV 就是接口。</strong>想做儀表板的組，資料格式從一開始就設計好。題目外的想法也歡迎。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 16 繳交 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>最終繳交：1/12（二）23:59 前，每組一人上傳</h2>
+  <table>
+    <tr><th>項目</th><th>說明</th><th>檔名</th></tr>
+    <tr><td>成果簡報</td><td>投影片＋實際操作截圖，轉成 PDF</td><td><code>第XX組_期末專題.pdf</code></td></tr>
+    <tr><td>程式碼</td><td>所有腳本＋主機清單範例，壓成一個檔（可另附 Git 連結）</td><td><code>第XX組_程式碼.zip</code></td></tr>
+    <tr><td>執行紀錄</td><td>實際跑出來的 log 與 CSV 各一份，放進壓縮檔</td><td>—</td></tr>
+    <tr><td>cron 設定</td><td><code>crontab -l</code> 的輸出，放進壓縮檔或截圖放進簡報</td><td>—</td></tr>
+  </table>
+  <div class="card card-red">
+    <p><strong>絕對不能交出去的東西：SSH 私鑰、GitHub token。</strong>私鑰一外流，任何人都能登入所有裝了你公鑰的帳號。
+       <code>git add .</code> 和壓縮整個資料夾，最容易把它們一起帶走——私鑰本來就該待在 <code>~/.ssh/</code>，不要放進專題資料夾。</p>
+  </div>
+  <p class="footnote">繳交前，請一位組員照著你們寫的執行方式，從頭跑一次（4-1）。</p>
+</section>
+
+<!-- 17 成果簡報 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>成果簡報：用截圖讓人相信它真的會動</h2>
+  <p>重點不在排版精美，而在於<strong>看得懂你做了什麼，並且相信這套系統真的能運作</strong>。必須包含五個畫面：</p>
+  <table>
+    <tr><th>畫面</th><th>要呈現的內容</th></tr>
+    <tr><td>① 環境說明</td><td>選用哪個方案、系統架構（手繪示意圖也可以）</td></tr>
+    <tr><td>② 正常運作</td><td>主機清單內容，以及執行後的總表</td></tr>
+    <tr><td>③ 門檻測試</td><td>調低門檻<strong>前後</strong>兩張截圖（2-2）</td></tr>
+    <tr><td>④ 離線測試</td><td>一台離線<strong>前後</strong>的對照，其他機器仍檢查完；註明離線的製造方式（3-5、3-6）</td></tr>
+    <tr><td>⑤ 自動化證明</td><td><code>crontab -l</code>，以及時間間隔符合排程、已累積多筆的 log 或 CSV</td></tr>
+  </table>
+  <div class="card card-accent">
+    <p><strong>另外要有文字說明：</strong>組員與分工、系統架構（有哪些腳本、怎麼配合）、如何執行、環境架設與遇到的困難。
+       最後一項請<em>誠實寫</em>——「原本想這樣做，發現行不通，改成那樣」比宣稱一切順利更有價值。</p>
+  </div>
+</section>
+
+<!-- 18 上台 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>上台報告：每一組都要上台</h2>
+  <div class="grid2">
+    <div class="card card-accent">
+      <h3>時間與順序</h3>
+      <ul class="clean">
+        <li><strong>12/21（一）23:59 前</strong>，全部 15 組上傳報告簡報</li>
+        <li><strong>12/22</strong> 八組、<strong>12/29</strong> 七組，順序另行公告</li>
+        <li>每組<strong>報告 10 分鐘</strong>，不另外安排提問，嚴格計時</li>
+        <li>建議組員分段報告，每人講自己負責的部分</li>
+      </ul>
+    </div>
+    <div class="card card-green">
+      <h3>內容</h3>
+      <ul class="clean">
+        <li>上台就用 12/21 上傳的那一份，<strong>不能臨時替換</strong></li>
+        <li>重點放在 <strong>③ 門檻測試、④ 離線測試</strong></li>
+        <li><strong>不需要現場執行</strong>，用簡報裡的截圖說明</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card card-amber">
+    <p><strong>報告的 50 分在當天評定，之後不能補。</strong>看的是：五個畫面做到多少、做法與過程講得清不清楚、
+       分工與時間控制。報告完程式碼仍可以繼續改，繳交成果以 1/12 最終繳交的版本評分。</p>
+  </div>
+</section>
+
+<!-- 19 時程 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>時程</h2>
+  <table>
+    <tr><th>週次</th><th>日期</th><th>事項</th><th>建議進度</th></tr>
+    <tr><td>第 12 週</td><td>12/1</td><td>SSH、金鑰登入、遠端執行</td><td>階段一完成</td></tr>
+    <tr><td>第 13 週</td><td>12/8</td><td>多主機監控、連線失敗的判斷</td><td>階段二完成，cron 跑起來</td></tr>
+    <tr><td>第 14 週</td><td>12/15</td><td>說明上台報告事項 ＋ <strong>分組討論</strong>、提供自我診斷腳本</td><td>階段三的迴圈能跑完所有機器</td></tr>
+    <tr><td>—</td><td>12/21（一）</td><td><strong>23:59 前上傳報告簡報</strong>（全部 15 組）</td><td>五個畫面都要有</td></tr>
+    <tr><td>第 15 週</td><td>12/22</td><td><strong>上台報告</strong>（8 組）</td><td></td></tr>
+    <tr><td>第 16 週</td><td>12/29</td><td><strong>上台報告</strong>（7 組）</td><td></td></tr>
+    <tr><td>第 17 週</td><td>1/5</td><td>非實體週：線上補充課程</td><td>串接開源工具、整理成果簡報</td></tr>
+    <tr><td>第 18 週</td><td>1/12（二）</td><td>非實體週：<strong>23:59 最終繳交</strong> ＋ 線上答疑</td><td></td></tr>
+  </table>
+  <p class="footnote">第 14 週是最後一次全班都在場、可以充分協助的課堂。<strong>卡住了請在那之前提出。</strong></p>
+</section>
+
+<!-- 20 建議 -->
+<section class="tight" data-background-color="#0b1120">
+  <h2>五個建議</h2>
+  <div class="recap"><p><strong>① 先單機、再多機。</strong>單機版完整可用之後才擴充，不要一開始就想做出整套系統。</p></div>
+  <div class="recap"><p><strong>② 手動跑通，再交給 cron。</strong>cron 底下出錯幾乎看不到任何訊息；log 是你唯一的眼睛。</p></div>
+  <div class="recap"><p><strong>③ 一定要測異常。</strong>調低門檻、讓一台離線——沒被觸發過的監控，等於沒有監控。</p></div>
+  <div class="recap"><p><strong>④ 卡住先 <code>bash -x</code>，再查「坑與原理」表。</strong>多數 bug 都是「變數的值跟你想的不一樣」，而每週最後那張表就是這學期踩過的坑。</p></div>
+  <div class="recap"><p><strong>⑤ 卡住就問。</strong>課堂、週四助教課、找助教都可以。帶上你想做什麼、下了什麼指令、完整的錯誤訊息。</p></div>
+</section>
+
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true, slideNumber: 'c/t', transition: 'slide',
+    width: 1000, height: 640, margin: 0.04, controls: true, progress: true
+  });
+</script>
+</body>
+</html>

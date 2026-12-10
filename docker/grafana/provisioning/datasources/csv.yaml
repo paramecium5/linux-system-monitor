@@ -1,0 +1,12 @@
+apiVersion: 1
+
+datasources:
+  - name: MonitorCSV
+    uid: monitor-csv
+    type: marcusolsson-csv-datasource
+    access: proxy
+    isDefault: true
+    url: /var/lib/grafana/csv/metrics.csv
+    jsonData:
+      storage: local
+    editable: true
