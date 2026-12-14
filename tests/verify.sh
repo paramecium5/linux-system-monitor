@@ -223,7 +223,7 @@ check "經 SSH：$R_DISK%" near "$R_DISK" "$truth_disk" 1
 
 item 1-2 2 "能正確取得記憶體使用率"
 mem_ok() { near "$1" "$mem_a" 3 || near "$1" "$mem_b" 3; }
-check "本機：$L_MEM%，由 /proc/meminfo 算出 $mem_a%" mem_ok "$L_MEM"
+check "本機：$L_MEM%，由 /proc/meminfo 算出 $mem_a% 或 $mem_b%（依 free 版本而定）" mem_ok "$L_MEM"
 check "經 SSH：$R_MEM%" mem_ok "$R_MEM"
 
 item 1-3 2 "能正確取得系統負載"
@@ -452,10 +452,10 @@ if [ -s "$LOGF" ] && [ -s "$CSVF" ]; then
     gaps="$(python3 -I - "$CSVF" <<'EOF'
 import csv, sys
 from datetime import datetime
-rows = list(csv.DictReader(open(sys.argv[1], encoding="utf-8")))
-first = rows[0]["host"] if rows else ""
-t = [datetime.fromisoformat(r["timestamp"]) for r in rows if r["host"] == first]
-print(sum(270 <= (b - a).total_seconds() <= 330 for a, b in zip(t, t[1:])))
+times = {}
+for r in csv.DictReader(open(sys.argv[1], encoding="utf-8")):
+    times.setdefault(r["host"], []).append(datetime.strptime(r["timestamp"], "%Y-%m-%d %H:%M:%S"))
+print(max([sum(270 <= (b - a).total_seconds() <= 330 for a, b in zip(t, t[1:])) for t in times.values()] or [0]))
 EOF
 )"
     if [ "${gaps:-0}" -ge 3 ]; then ok "有 $gaps 次間隔約 5 分鐘的連續紀錄，可證明 cron 自動執行"
