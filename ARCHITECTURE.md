@@ -45,7 +45,9 @@
 | [lib/alert.sh](lib/alert.sh) | **告警推播層**。實作 `notify_host_status`，在 `ALERT_ENABLED=true` 且設定 `NTFY_TOPIC` 時以 `curl` 發送 `ntfy` 異常通知（支援 `ALERT_ON_CHANGE_ONLY` 狀態去重與恢復通知）。 |
 | [tests/verify.sh](tests/verify.sh) | **自我檢驗腳本**。逐項驗證題本 21 項驗收指標，於暫存目錄起臨時 `sshd` 模擬多機環境，不更動正式設定與資料。 |
 | [tests/alert.sh](tests/alert.sh) | **告警測試**。以假的 `curl` 驗證 `ntfy` 推播、失敗補發與 `setup.sh` 的告警設定，不連外部網路。 |
+| [tests/reset.sh](tests/reset.sh) | **還原測試**。以假的 `HOME`、`crontab`、`docker`、`sudo` 驗證 `reset.sh` 只刪除本專案的東西。 |
 | [setup.sh](setup.sh) | 互動式環境初始化腳本（針對會還原的教室/測試機設計）：產生無密語 `ed25519` 金鑰、寫入 `~/.ssh/config` 與 `hosts.txt`、執行 `ssh-copy-id` 與首次主機金鑰信任、安裝使用者 `crontab`。 |
+| [reset.sh](reset.sh) | 還原環境：先停止排程與 Docker，再備份，最後刪除 `setup.sh` 與執行期產生的檔案。備份失敗就中止。 |
 | [hosts.txt.example](hosts.txt.example) | 主機清單範本（實際的 `hosts.txt` 已列入 [.gitignore](.gitignore)）。支援 SSH config 別名、`user@ip` 或特殊字面值 `local`。 |
 | [docker-compose.yml](docker-compose.yml) | 編排 `monitor` 與 `grafana` 兩個服務，透過 `./data` bind mount 共享 CSV 資料。 |
 | [docker/Dockerfile.monitor](docker/Dockerfile.monitor) | 基於 `ubuntu:24.04` 建立監控容器，安裝必要工具並寫入 `/etc/cron.d/linux-monitor`（每 5 分鐘執行）。 |

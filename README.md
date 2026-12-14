@@ -34,6 +34,7 @@
 | :--- | :--- |
 | `monitor.sh` | 主程式（支援預設多機模式與 `--local` 單機驗證模式） |
 | `setup.sh` | 教室還原用開機準備腳本（建立 `~/.ssh` 金鑰、寫入 `~/.ssh/config`、複製公鑰、設定 `cron` 與選用的 `ntfy` 告警） |
+| `reset.sh` | 還原環境：清除排程、Docker、`data/`、`hosts.txt`、`.env` 與 SSH 別名，刪除前先備份 |
 | `config.env` | 門檻變數（`DISK_THRESHOLD`、`MEM_THRESHOLD`、`LOAD100_THRESHOLD`、`TARGET_PROC`）與路徑設定 |
 | `hosts.txt.example` | 主機清單範本（複製成 `hosts.txt` 使用，支援空行與 `#` 註解） |
 | `lib/collect.sh` | 階段一：收集磁碟 %、記憶體 %、系統負載 ×100、指定程序狀態（皆為純整數） |
@@ -69,6 +70,8 @@ chmod +x monitor.sh setup.sh
 3. 對每台主機執行 `ssh-copy-id` 與首次主機金鑰信任（`known_hosts`）
 4. 安裝每 5 分鐘執行一次的 `crontab`（全絕對路徑並以 `>> data/cron.log 2>&1` 導出輸出）
 5. 選用：設定 `ntfy` 異常告警推播，寫入 `.env` 並送出一則測試通知
+
+要清空重來時執行 `./reset.sh`（不要加 `sudo`）。它會先把紀錄與設定備份到 `~/linux-system-monitor-backup-<時間>/`，再還原成剛 clone 的狀態。SSH 金鑰與 `node1` 這類模擬帳號預設保留，執行時可選擇一併刪除。
 
 ### 3. 手動執行驗證
 ```bash
