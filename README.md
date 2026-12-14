@@ -61,14 +61,14 @@ ss -tln | grep ':22'   # 看到 LISTEN 即完成
 ```bash
 git clone <你的倉庫網址>
 cd linux-system-monitor
-chmod +x monitor.sh setup.sh
+chmod +x monitor.sh setup.sh reset.sh
 ./setup.sh
 ```
 `setup.sh` 會依序引導完成：
 1. 在 `~/.ssh/` 建立無密語 `ed25519` 金鑰（絕不放進專案資料夾）
 2. 將教室隨機電腦的 IP 與 Port 2222 寫入 `~/.ssh/config` 別名（如 `vm1`、`vm2`、`vm3`），並產生 `hosts.txt`
 3. 對每台主機執行 `ssh-copy-id` 與首次主機金鑰信任（`known_hosts`）
-4. 安裝每 5 分鐘執行一次的 `crontab`（全絕對路徑並以 `>> data/cron.log 2>&1` 導出輸出）
+4. 安裝定時執行的 `crontab`（可自訂 1–59 分鐘，預設每 5 分鐘一次；全絕對路徑並以 `>> data/cron.log 2>&1` 導出輸出）
 5. 選用：設定 `ntfy` 異常告警推播，寫入 `.env` 並送出一則測試通知
 
 要清空重來時執行 `./reset.sh`（不要加 `sudo`）。它會先把紀錄與設定備份到 `~/linux-system-monitor-backup-<時間>/`，再還原成剛 clone 的狀態。SSH 金鑰與 `node1` 這類模擬帳號預設保留，執行時可選擇一併刪除。
@@ -95,7 +95,14 @@ sudo apt update && sudo apt install -y docker.io docker-compose-v2
 # 建置並啟動監控端與 Grafana
 docker compose up -d --build
 ```
-> 若使用 Docker 官方套件庫安裝，`docker-compose-v2` 改裝 `docker-compose-plugin`；若出現 `permission denied`，請執行 `sudo usermod -aG docker $USER && newgrp docker`。不要改用 `sudo docker compose`，`${HOME}` 會變成 `/root`，容器就讀不到你的 SSH 金鑰。
+> 若使用 Docker 官方套件庫安裝，`docker-compose-v2` 改裝 `docker-compose-plugin`。若較舊版 Ubuntu（如 20.04）`apt` 找不到外掛，可改由官方 GitHub 下載單一執行檔：
+> ```bash
+> sudo mkdir -p /usr/local/lib/docker/cli-plugins
+> sudo curl -SL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m)" \
+>   -o /usr/local/lib/docker/cli-plugins/docker-compose
+> sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+> ```
+> 若出現 `permission denied`，請執行 `sudo usermod -aG docker $USER && newgrp docker`。不要改用 `sudo docker compose`，`${HOME}` 會變成 `/root`，容器就讀不到你的 SSH 金鑰。
 - `monitor` 容器會自動修正掛載進來的 SSH 金鑰權限（700/600）、立即跑一次初次巡邏，並每 5 分鐘透過 `cron` 更新 `data/metrics.csv` 與 `data/monitor.log`。
 - 開啟瀏覽器前往 `http://localhost:3000`，即可直接看到自動載入的 Grafana 儀表板（免登入可瀏覽，管理員預設 `admin` / `admin`）。
 - 停止容器：`docker compose down`

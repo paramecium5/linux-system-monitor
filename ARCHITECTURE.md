@@ -103,7 +103,7 @@
 系統支援兩種執行拓撲：
 
 1. **原生 Linux + `crontab`**：
-   - 執行 [setup.sh](setup.sh) 互動完成 5 步驟：建立 `~/.ssh/id_ed25519`（無密語）→ 產生 `~/.ssh/config` 與 `hosts.txt` → 逐台執行 `ssh-copy-id` 與 `StrictHostKeyChecking=accept-new` 預熱 `known_hosts` → 冪等寫入每 5 分鐘排程（`grep -Fv` 先移除同路徑舊排程再寫入）→ 選用的 `ntfy` 告警設定（寫入 `.env`）。
+   - 執行 [setup.sh](setup.sh) 互動完成 5 步驟：建立 `~/.ssh/id_ed25519`（無密語）→ 產生 `~/.ssh/config` 與 `hosts.txt` → 逐台執行 `ssh-copy-id` 與 `StrictHostKeyChecking=accept-new` 預熱 `known_hosts` → 冪等寫入自訂間隔排程（1–59 分鐘，預設每 5 分鐘，`grep -Fv` 先移除同路徑舊排程再寫入）→ 選用的 `ntfy` 告警設定（寫入 `.env`）。
    - 注意 [setup.sh](setup.sh) 特意先將 `hosts.txt` 讀入陣列再跑 `for` 迴圈呼叫 `ssh-copy-id`，避免互動式密碼輸入搶走 `while read` 的 stdin。
 2. **Docker Compose（監控端 + Grafana）**：
    - `monitor` 容器將宿主機 `${HOME}/.ssh` 以唯讀方式掛載到 `/root/.ssh-host`（[docker-compose.yml](docker-compose.yml)），啟動時由 [docker/entrypoint.sh](docker/entrypoint.sh) 複製到容器內 `/root/.ssh`、修正 `700`/`600`/`644` 權限（避開 Windows/WSL2 bind mount 權限 777 被 OpenSSH 拒用的問題），並用 `sed` 將 `config` 內的 `IdentityFile .../.ssh/` 重寫為 `/root/.ssh/`。
