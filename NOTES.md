@@ -44,6 +44,7 @@ Bash 的 `[ "$a" -gt "$b" ]` 只支援整數比較。直接拿小數比較會印
 	- `-n` 禁止 `ssh` 讀取標準輸入。若省略 `-n`，`ssh` 會吃掉外層 `while read ... < "$HOSTS_FILE"` 剩下的所有主機行，迴圈只跑第一台就結束。
 	- `-o BatchMode=yes` 禁止互動詢問密碼或主機金鑰確認。金鑰失效或未信任主機時直接以退出碼 `255` 失敗，避免在 `cron` 背景永遠卡住。
 	- `-o ConnectTimeout="$ssh_timeout"` 限制連線等待秒數，確保離線主機不會拖慢後續主機檢查。
+- `ConnectTimeout` 只管連線階段。主機登入成功後才卡死時，`ssh` 會一直等待，所以外層再加 `timeout`，上限為 `SSH_TIMEOUT` 的 3 倍。
 - 首次連線必須先信任主機金鑰。沒有在 `~/.ssh/known_hosts` 記錄對方指紋時，`BatchMode=yes` 會直接回傳 `Host key verification failed`，把正常主機誤判為 `UNREACHABLE`。[setup.sh](setup.sh) 在 `ssh-copy-id` 之後以 `StrictHostKeyChecking=accept-new` 完成首次連線驗證。
 - `ssh-copy-id` 迴圈避免與 `while read` 搶標準輸入。[setup.sh](setup.sh) 先把 `hosts.txt` 讀進陣列 `hosts=()`，再以 `for` 迴圈逐台呼叫 `ssh-copy-id`，避免密碼輸入過程吃掉主機清單。
 - 主機清單解析處理三種常見格式問題。[monitor.sh](monitor.sh) 使用 `while IFS= read -r raw_line || [ -n "$raw_line" ]`，確保檔案最後一行缺少換行時仍會被讀取。迴圈內用 `${raw_line%$'\r'}` 剝除 Windows 編輯器產生的 CRLF，再用 `sed` 去除前後空白並跳過空行與 `#` 註解行。

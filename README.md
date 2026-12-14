@@ -33,7 +33,7 @@
 | 檔案 / 目錄 | 用途 |
 | :--- | :--- |
 | `monitor.sh` | 主程式（支援預設多機模式與 `--local` 單機驗證模式） |
-| `setup.sh` | 教室還原用開機準備腳本（建立 `~/.ssh` 金鑰、寫入 `~/.ssh/config`、複製公鑰、設定 `cron`） |
+| `setup.sh` | 教室還原用開機準備腳本（建立 `~/.ssh` 金鑰、寫入 `~/.ssh/config`、複製公鑰、設定 `cron` 與選用的 `ntfy` 告警） |
 | `config.env` | 門檻變數（`DISK_THRESHOLD`、`MEM_THRESHOLD`、`LOAD100_THRESHOLD`、`TARGET_PROC`）與路徑設定 |
 | `hosts.txt.example` | 主機清單範本（複製成 `hosts.txt` 使用，支援空行與 `#` 註解） |
 | `lib/collect.sh` | 階段一：收集磁碟 %、記憶體 %、系統負載 ×100、指定程序狀態（皆為純整數） |
@@ -68,6 +68,7 @@ chmod +x monitor.sh setup.sh
 2. 將教室隨機電腦的 IP 與 Port 2222 寫入 `~/.ssh/config` 別名（如 `vm1`、`vm2`、`vm3`），並產生 `hosts.txt`
 3. 對每台主機執行 `ssh-copy-id` 與首次主機金鑰信任（`known_hosts`）
 4. 安裝每 5 分鐘執行一次的 `crontab`（全絕對路徑並以 `>> data/cron.log 2>&1` 導出輸出）
+5. 選用：設定 `ntfy` 異常告警推播，寫入 `.env` 並送出一則測試通知
 
 ### 3. 手動執行驗證
 ```bash
@@ -91,21 +92,23 @@ sudo apt update && sudo apt install -y docker.io docker-compose-v2
 # 建置並啟動監控端與 Grafana
 docker compose up -d --build
 ```
-> 若使用 Docker 官方套件庫安裝，`docker-compose-v2` 改裝 `docker-compose-plugin`；若出現 `permission denied`，請在指令前加 `sudo` 或執行 `sudo usermod -aG docker $USER && newgrp docker`。
+> 若使用 Docker 官方套件庫安裝，`docker-compose-v2` 改裝 `docker-compose-plugin`；若出現 `permission denied`，請執行 `sudo usermod -aG docker $USER && newgrp docker`。不要改用 `sudo docker compose`，`${HOME}` 會變成 `/root`，容器就讀不到你的 SSH 金鑰。
 - `monitor` 容器會自動修正掛載進來的 SSH 金鑰權限（700/600）、立即跑一次初次巡邏，並每 5 分鐘透過 `cron` 更新 `data/metrics.csv` 與 `data/monitor.log`。
 - 開啟瀏覽器前往 `http://localhost:3000`，即可直接看到自動載入的 Grafana 儀表板（免登入可瀏覽，管理員預設 `admin` / `admin`）。
 - 停止容器：`docker compose down`
 
 ### 開啟 ntfy 開源異常告警推播（選用）
-1. 在手機安裝 **ntfy** App，或用瀏覽器開啟 `https://ntfy.sh/<你的專屬主題名>`（建議加一段亂數避免撞名，例如 `lsm-team01-8f3k2a`）。
-2. 在專案根目錄建立 `.env`（已列入 `.gitignore`，不會進 Git）：
-   ```bash
-   ALERT_ENABLED=true
-   NTFY_TOPIC="lsm-team01-8f3k2a"
-   # 若希望僅在狀態變化或恢復時通知（避免 cron 每 5 分鐘重複洗版），可改為 true：
-   ALERT_ON_CHANGE_ONLY=false
-   ```
+1. 執行 `./setup.sh`，最後一題選 `y`。主題名可直接用預設的亂數名稱，因為知道名稱的人都能看到通知內容。
+2. 在手機 **ntfy** App 訂閱該主題，或用瀏覽器開啟 `https://ntfy.sh/<主題名>`。
 3. 調低門檻或讓任一主機離線後執行 `./monitor.sh`，即可在手機 / 瀏覽器即時收到推播通知。
+
+設定存放在專案根目錄的 `.env`（已列入 `.gitignore`，重新 clone 後要再設定一次）：
+```bash
+ALERT_ENABLED=true
+NTFY_TOPIC="<主題名>"
+ALERT_ON_CHANGE_ONLY=true   # 狀態改變才通知；false 則異常期間每 5 分鐘都通知
+```
+Docker 版也讀取同一份 `.env`，修改後執行 `docker compose up -d` 生效。
 
 ---
 
