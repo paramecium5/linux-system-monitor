@@ -8,29 +8,26 @@
 
 核心設計原則為**「腳本與執行環境解耦」**：監控邏輯完全使用標準 Bash 與 OpenSSH，不論在原生 Ubuntu、教室 VirtualBox VM 或 Docker 容器中皆可直接執行。
 
-```mermaid
-flowchart TB
-    Grafana["Grafana（CSV Datasource，唯讀 data/metrics.csv）"]
-    Ntfy["ntfy（開源推播通知服務）"]
-
-    subgraph Monitor["監控端（原生 Ubuntu + cron，或 Docker 容器 monitor）"]
-        Entry["monitor.sh（載入 config.env + .env 與 hosts.txt）"]
-        Collect["lib/collect.sh（階段一：SSH 抓取 4 項純整數指標）"]
-        Eval["lib/evaluate.sh（階段二：比對門檻，判定 OK / WARNING）"]
-        Record["lib/record.sh（階段二/三：log、7 欄 CSV、總表）"]
-        Alert["lib/alert.sh（進階告警：異常時推送通知）"]
-        Entry --> Collect --> Eval --> Record --> Alert
-    end
-
-    VM1["vm1（被監控主機）"]
-    VM2["vm2（被監控主機）"]
-    VM3["vm3（被監控主機）"]
-
-    Record -. "唯讀共用 data/" .-> Grafana
-    Alert -. "curl HTTPS（選用）" .-> Ntfy
-    Collect -- "SSH" --> VM1
-    Collect -- "SSH" --> VM2
-    Collect -- "SSH" --> VM3
+```text
+    ┌─────────────────────────────────┐    ┌─────────────────────────────┐
+    │  Grafana (CSV Datasource 外掛)  │    │  ntfy (開源推播通知服務)    │
+    │  唯讀讀取 data/metrics.csv      │    │  異常時接收 HTTPS 推播      │
+    └────────────────▲────────────────┘    └──────────────▲──────────────┘
+                     │ 唯讀共用 data/                     │ curl (選用)
+┌────────────────────┴────────────────────────────────────┴──────────────────┐
+│  監控端（原生 Ubuntu + cron，或 Docker 容器 monitor）                      │
+│  monitor.sh ──▶ config.env + .env / hosts.txt                              │
+│     ├── lib/collect.sh   （階段一：SSH 抓取 4 項純整數指標）               │
+│     ├── lib/evaluate.sh  （階段二：比對門檻變數，判定 OK / WARNING）       │
+│     ├── lib/record.sh    （階段二/三：時間戳 log、7 欄 CSV、總表）         │
+│     └── lib/alert.sh     （進階告警：異常時透過 ntfy 推播通知）            │
+└───────────────┬───────────────────────┬───────────────────────┬────────────┘
+           SSH  │                  SSH  │                  SSH  │
+                ▼                       ▼                       ▼
+         ┌─────────────┐         ┌─────────────┐         ┌─────────────┐
+         │     vm1     │         │     vm2     │         │     vm3     │
+         │  (教室 VM)  │         │  (教室 VM)  │         │  (教室 VM)  │
+         └─────────────┘         └─────────────┘         └─────────────┘
 ```
 
 ### 專案目錄說明
