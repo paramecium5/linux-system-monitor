@@ -19,7 +19,7 @@ notify_host_status() {
 
     local prev_status=""
     local state_dir="${DATA_DIR}/alert_state"
-    local safe_host state_file
+    local safe_host state_file=""
     if [ "$on_change_only" = "true" ]; then
         mkdir -p "$state_dir"
         safe_host="$(printf '%s' "$host" | tr -c 'a-zA-Z0-9._-' '_')"
@@ -27,7 +27,6 @@ notify_host_status() {
         if [ -f "$state_file" ]; then
             prev_status="$(cat "$state_file")"
         fi
-        printf '%s' "$status" > "$state_file"
 
         if [ "$status" = "$prev_status" ]; then
             return 0
@@ -74,11 +73,17 @@ notify_host_status() {
             ;;
     esac
 
-    curl -fsS -m "$timeout" \
+    if curl -fsS -m "$timeout" \
         -H "Title: ${title}" \
         -H "Priority: ${priority}" \
         -H "Tags: ${tags}" \
         -d "$body" \
-        "${server%/}/${topic}" >/dev/null 2>&1 \
-        || echo "[WARN] ntfy 推播失敗 (${host})" >&2
+        "${server%/}/${topic}" >/dev/null 2>&1; then
+        # 推播成功才記錄狀態，失敗的下一輪會再送一次
+        if [ -n "$state_file" ]; then
+            printf '%s' "$status" > "$state_file"
+        fi
+    else
+        echo "[WARN] ntfy 推播失敗 (${host})" >&2
+    fi
 }
