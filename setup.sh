@@ -89,7 +89,7 @@ if [[ "${copy_ans:-y}" =~ ^[Yy]$ ]]; then
     for host in "${hosts[@]}"; do
         echo "  -> 正在設定 ${host}（如要求輸入密碼，請輸入目標機器的使用者密碼）..."
         if ssh-copy-id -i "${KEY_FILE}.pub" "$host"; then
-            if ssh -n -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=5 "$host" "echo '     連線測試成功: \$(hostname)'"; then
+            if ssh -n -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=5 "$host" "echo \"     連線測試成功: \$(hostname)\""; then
                 :
             else
                 echo "     [WARN] ${host} 無密碼測試失敗，請檢查目標機 ~/.ssh 權限 (700/600)" >&2
