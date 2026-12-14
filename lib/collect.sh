@@ -45,7 +45,8 @@ if pgrep -x '${target_proc}' >/dev/null 2>&1; then proc=1; else proc=0; fi; \
 printf '%s %s %s %s\n' \"\$disk\" \"\$mem\" \"\$load100\" \"\$proc\""
 
     # -n 避免 ssh 吃掉外層 while read 的主機清單
-    if ! output=$(ssh -n \
+    # ConnectTimeout 只限制連線階段；登入後才卡死的主機要靠 timeout 中斷
+    if ! output=$(timeout "$((ssh_timeout * 3))" ssh -n \
         -o BatchMode=yes \
         -o ConnectTimeout="$ssh_timeout" \
         "$host" "$remote_cmd" 2>/dev/null); then
