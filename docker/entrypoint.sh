@@ -16,6 +16,9 @@ fi
 
 mkdir -p /app/data
 
+# cron 不會把容器的環境變數傳給腳本，所以寫成 monitor.sh 會讀取的 .env
+env | grep -E '^(ALERT|NTFY)_' > /app/.env || true
+
 if [ -f /app/hosts.txt ]; then
     echo "[entrypoint] 啟動初次巡邏..."
     /app/monitor.sh >> /app/data/cron.log 2>&1 || true

@@ -10,6 +10,11 @@ services:
       - ./hosts.txt:/app/hosts.txt:ro
       - ./data:/app/data
       - ${HOME}/.ssh:/root/.ssh-host:ro
+    environment:
+      - ALERT_ENABLED=${ALERT_ENABLED:-false}
+      - NTFY_SERVER=${NTFY_SERVER:-https://ntfy.sh}
+      - NTFY_TOPIC=${NTFY_TOPIC:-}
+      - ALERT_ON_CHANGE_ONLY=${ALERT_ON_CHANGE_ONLY:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
