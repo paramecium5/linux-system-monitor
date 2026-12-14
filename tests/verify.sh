@@ -308,7 +308,7 @@ crontab() {
     else cat > "$W/cron.new" && mv "$W/cron.new" "$W/cron"; fi
 }
 EOF
-setup_run() { printf 'n\nn\ny\nn\n' | HOME="$W/home" USER="$ME" BASH_ENV="$W/setup_shim.sh" timeout 60 "$P/setup.sh" >"$W/setup.out" 2>&1; }
+setup_run() { printf 'n\nn\ny\n\nn\n' | HOME="$W/home" USER="$ME" BASH_ENV="$W/setup_shim.sh" timeout 60 "$P/setup.sh" >"$W/setup.out" 2>&1; }
 setup_run; SETUP_RC=$?; setup_run
 LINE="$(grep -F "$P/monitor.sh" "$W/cron" || true)"
 eq "setup.sh 執行兩次，排程只有一行" "$(grep -cF "$P/monitor.sh" "$W/cron")" 1

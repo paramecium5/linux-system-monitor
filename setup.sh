@@ -102,13 +102,26 @@ if [[ "${copy_ans:-y}" =~ ^[Yy]$ ]]; then
 fi
 
 echo ""
-echo "[4/5] 設定 cron 每 5 分鐘自動執行..."
+echo "[4/5] 設定 cron 自動執行排程..."
 mkdir -p "$DATA_DIR"
-CRON_LINE="*/5 * * * * ${SCRIPT_DIR}/monitor.sh >> ${CRON_LOG} 2>&1"
-echo "  預計寫入的排程："
-echo "  ${CRON_LINE}"
 read -r -p "是否現在寫入目前使用者的 crontab？[Y/n]: " cron_ans
 if [[ "${cron_ans:-y}" =~ ^[Yy]$ ]]; then
+    while true; do
+        read -r -p "  每幾分鐘執行一次？（1-59，預設 5）: " cron_min
+        cron_min="${cron_min:-5}"
+        if [[ "$cron_min" =~ ^[0-9]+$ ]] && [ "$cron_min" -ge 1 ] && [ "$cron_min" -le 59 ]; then
+            break
+        fi
+        echo "  請輸入 1 到 59 之間的整數"
+    done
+
+    if [ "$cron_min" -eq 1 ]; then
+        CRON_SCHED="* * * * *"
+    else
+        CRON_SCHED="*/${cron_min} * * * *"
+    fi
+    CRON_LINE="${CRON_SCHED} ${SCRIPT_DIR}/monitor.sh >> ${CRON_LOG} 2>&1"
+    echo "  寫入排程：${CRON_LINE}"
     {
         crontab -l 2>/dev/null | grep -Fv "${SCRIPT_DIR}/monitor.sh" || true
         echo "$CRON_LINE"
