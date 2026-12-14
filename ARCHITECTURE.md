@@ -8,27 +8,29 @@
 1. **腳本與執行環境解耦**：所有監控邏輯僅依賴標準 Linux CLI 工具（`bash`、`ssh`、`df`、`free`、`pgrep`、`awk`、`sed`），無論直接跑在原生 Ubuntu 主機的 `cron` 或包進 Docker 容器，執行的都是同一份腳本。
 2. **以 Append-only 檔案作為模組介面**：監控端將結果持續附加至 `data/metrics.csv`（結構化歷史資料）與 `data/monitor.log`（人類可讀日誌）；視覺化端（Grafana）不與監控程式直接通訊，僅以唯讀方式掛載並讀取 `data/metrics.csv`。
 
-```text
-                       ┌───────────────────────────────────────────────┐
-                       │  Grafana 11.4 (marcusolsson-csv-datasource)   │
-                       │  每 30s 自動刷新，直讀 /var/lib/grafana/csv/   │
-                       └───────────────────────▲───────────────────────┘
-                                               │ 只讀共用 ./data/metrics.csv
-┌──────────────────────────────────────────────┴───────────────────────────────┐
-│  監控端（原生 Ubuntu + user crontab，或 Docker monitor 容器 + /etc/cron.d）    │
-│                                                                              │
-│  [入口] monitor.sh ──source──▶ config.env + .env（門檻、路徑、告警設定）      │
-│           │                    hosts.txt（目標主機清單，不進版控）             │
-│           ├──▶ lib/collect.sh   (Stage 1: 單次 SSH / 本機收集 4 項純整數指標) │
-│           ├──▶ lib/evaluate.sh  (Stage 2: 純整數門檻判定 OK / WARNING)        │
-│           ├──▶ lib/record.sh    (Stage 2/3: 寫入 log、7 欄 CSV、終端機總表)   │
-│           └──▶ lib/alert.sh     (進階告警: ntfy 推播 notify_host_status)      │
-└─────────────────────────┬──────────────────────────┬─────────────────────────┘
-                     SSH  │ (BatchMode, Timeout=5s)  │ SSH
-                          ▼                          ▼
-                  ┌──────────────┐           ┌──────────────┐
-                  │ 目標主機 vm1 │           │ 目標主機 vm2 │  ...
-                  └──────────────┘           └──────────────┘
+```mermaid
+flowchart TB
+    Grafana["Grafana 11.4（CSV Datasource，每 30s 刷新）"]
+    Ntfy["ntfy（開源推播通知服務）"]
+
+    subgraph Monitor["監控端（原生 Ubuntu + user crontab，或 Docker 容器 + /etc/cron.d）"]
+        Entry["monitor.sh（載入 config.env + .env 與 hosts.txt）"]
+        Collect["lib/collect.sh（Stage 1：單次 SSH / 本機收集 4 項純整數指標）"]
+        Eval["lib/evaluate.sh（Stage 2：純整數門檻判定 OK / WARNING）"]
+        Record["lib/record.sh（Stage 2/3：寫入 log、7 欄 CSV、終端機總表）"]
+        Alert["lib/alert.sh（進階告警：ntfy 推播 notify_host_status）"]
+        Entry --> Collect --> Eval --> Record --> Alert
+    end
+
+    VM1["目標主機 vm1"]
+    VM2["目標主機 vm2"]
+    VM3["目標主機 vm3"]
+
+    Record -. "唯讀共用 ./data/metrics.csv" .-> Grafana
+    Alert -. "curl HTTPS（選用）" .-> Ntfy
+    Collect -- "SSH (BatchMode, 5s)" --> VM1
+    Collect -- "SSH (BatchMode, 5s)" --> VM2
+    Collect -- "SSH (BatchMode, 5s)" --> VM3
 ```
 
 ---
