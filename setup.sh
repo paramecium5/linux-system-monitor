@@ -8,13 +8,14 @@ SSH_CONFIG="${SSH_DIR}/config"
 HOSTS_FILE="${SCRIPT_DIR}/hosts.txt"
 DATA_DIR="${SCRIPT_DIR}/data"
 CRON_LOG="${DATA_DIR}/cron.log"
+ENV_FILE="${SCRIPT_DIR}/.env"
 
 echo "============================================================"
 echo " 多機遠端監控系統 — 教室環境初始化腳本 (setup.sh)"
 echo "============================================================"
 
 echo ""
-echo "[1/4] 檢查 SSH 金鑰（存放於 ~/.ssh，不會放進專案資料夾）..."
+echo "[1/5] 檢查 SSH 金鑰（存放於 ~/.ssh，不會放進專案資料夾）..."
 mkdir -p "$SSH_DIR"
 chmod 700 "$SSH_DIR"
 
@@ -26,7 +27,7 @@ else
 fi
 
 echo ""
-echo "[2/4] 設定被監控主機清單（hosts.txt 與 ~/.ssh/config）"
+echo "[2/5] 設定被監控主機清單（hosts.txt 與 ~/.ssh/config）"
 read -r -p "是否要互動式新增教室 VM 別名（會寫入 ~/.ssh/config 並產生 hosts.txt）？[y/N]: " ans
 if [[ "${ans:-n}" =~ ^[Yy]$ ]]; then
     touch "$SSH_CONFIG"
@@ -73,7 +74,7 @@ else
 fi
 
 echo ""
-echo "[3/4] 推播公鑰並測試免密碼登入..."
+echo "[3/5] 推播公鑰並測試免密碼登入..."
 read -r -p "是否現在對 hosts.txt 內所有主機執行 ssh-copy-id 與首次連線確認？[Y/n]: " copy_ans
 if [[ "${copy_ans:-y}" =~ ^[Yy]$ ]]; then
     # 先讀入陣列，避免 ssh-copy-id 互動輸入吃掉 while read 的標準輸入
@@ -101,7 +102,7 @@ if [[ "${copy_ans:-y}" =~ ^[Yy]$ ]]; then
 fi
 
 echo ""
-echo "[4/4] 設定 cron 每 5 分鐘自動執行..."
+echo "[4/5] 設定 cron 每 5 分鐘自動執行..."
 mkdir -p "$DATA_DIR"
 CRON_LINE="*/5 * * * * ${SCRIPT_DIR}/monitor.sh >> ${CRON_LOG} 2>&1"
 echo "  預計寫入的排程："
@@ -114,6 +115,40 @@ if [[ "${cron_ans:-y}" =~ ^[Yy]$ ]]; then
     } | crontab -
     echo "  -> crontab 設定完成！目前排程內容（crontab -l）："
     crontab -l
+fi
+
+echo ""
+echo "[5/5] 設定 ntfy 異常告警推播（選用，設定存放於 .env）..."
+if grep -q '^NTFY_TOPIC=' "$ENV_FILE" 2>/dev/null; then
+    echo "  -> .env 已有 NTFY_TOPIC，沿用現有設定"
+else
+    read -r -p "主機異常時是否推播通知到手機？[y/N]: " ntfy_ans
+    if [[ "${ntfy_ans:-n}" =~ ^[Yy]$ ]]; then
+        default_topic="lsm-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
+        echo "  知道主題名的人都能看到通知內容（含主機名稱），請勿使用容易猜到的名稱。"
+        while true; do
+            read -r -p "  主題名（預設 ${default_topic}）: " topic
+            topic="${topic:-$default_topic}"
+            [[ "$topic" =~ ^[A-Za-z0-9_-]{1,64}$ ]] && break
+            echo "  只能使用英文、數字、- 與 _，最多 64 個字"
+        done
+        {
+            echo ""
+            echo "ALERT_ENABLED=true"
+            echo "NTFY_TOPIC=\"${topic}\""
+            echo "# true：狀態改變才通知；false：異常期間每 5 分鐘都通知"
+            echo "ALERT_ON_CHANGE_ONLY=true"
+        } >> "$ENV_FILE"
+        echo "  -> 已寫入 ${ENV_FILE}，請在手機 ntfy App 訂閱主題: ${topic}"
+
+        if ! command -v curl >/dev/null 2>&1; then
+            echo "     [WARN] 找不到 curl，請先執行 sudo apt install -y curl，否則不會推播" >&2
+        elif curl -fsS -m 5 -H "Title: linux-system-monitor" -d "ntfy 設定完成" "https://ntfy.sh/${topic}" >/dev/null; then
+            echo "  -> 已送出測試通知"
+        else
+            echo "     [WARN] 測試通知送出失敗，請檢查網路" >&2
+        fi
+    fi
 fi
 
 echo ""

@@ -308,7 +308,7 @@ crontab() {
     else cat > "$W/cron.new" && mv "$W/cron.new" "$W/cron"; fi
 }
 EOF
-setup_run() { printf 'n\nn\ny\n' | HOME="$W/home" USER="$ME" BASH_ENV="$W/setup_shim.sh" timeout 60 "$P/setup.sh" >"$W/setup.out" 2>&1; }
+setup_run() { printf 'n\nn\ny\nn\n' | HOME="$W/home" USER="$ME" BASH_ENV="$W/setup_shim.sh" timeout 60 "$P/setup.sh" >"$W/setup.out" 2>&1; }
 setup_run; SETUP_RC=$?; setup_run
 LINE="$(grep -F "$P/monitor.sh" "$W/cron" || true)"
 eq "setup.sh 執行兩次，排程只有一行" "$(grep -cF "$P/monitor.sh" "$W/cron")" 1
@@ -344,7 +344,7 @@ no_passphrase() { ssh-keygen -y -P '' -f "$1" >/dev/null 2>&1; }
 check "產生的金鑰沒有密語（cron 才能用）" no_passphrase "$W/home/.ssh/id_ed25519"
 fresh node1 node3
 { cat "$W/shim.sh" "$W/setup_shim.sh"; echo 'ssh-copy-id() { :; }'; } > "$W/copy_shim.sh"
-printf 'n\ny\nn\n' | HOME="$W/home" USER="$ME" BASH_ENV="$W/copy_shim.sh" timeout 60 "$P/setup.sh" >"$W/setup.out" 2>&1
+printf 'n\ny\nn\nn\n' | HOME="$W/home" USER="$ME" BASH_ENV="$W/copy_shim.sh" timeout 60 "$P/setup.sh" >"$W/setup.out" 2>&1
 eq "setup.sh 逐台測試登入，並印出對方主機名稱的次數" "$(grep -c "連線測試成功: $(hostname)\$" "$W/setup.out")" 2
 REAL_HOSTS=()
 [ -f "$ROOT/hosts.txt" ] && mapfile -t REAL_HOSTS < <(tr -d '\r' < "$ROOT/hosts.txt" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -vE '^(#|$|local$)')
@@ -416,10 +416,10 @@ eq "登入成功後才卡死的主機，不會擋住後面的 node3" "$(get hang
 
 # ================================================================ 繳交完整性
 item 4-1 1 "程式碼齊全，能在乾淨環境中執行"
-for f in monitor.sh setup.sh config.env hosts.txt.example lib/collect.sh lib/evaluate.sh lib/record.sh README.md; do
+for f in monitor.sh setup.sh config.env hosts.txt.example lib/collect.sh lib/evaluate.sh lib/record.sh lib/alert.sh README.md; do
     [ -s "$W/pristine/$f" ] || bad "缺少 $f（或被 .gitignore 排除）"
 done
-for f in monitor.sh setup.sh lib/collect.sh lib/evaluate.sh lib/record.sh; do
+for f in monitor.sh setup.sh lib/collect.sh lib/evaluate.sh lib/record.sh lib/alert.sh; do
     bash -n "$W/pristine/$f" 2>/dev/null || bad "$f 語法錯誤"
     ! grep -q $'\r' "$W/pristine/$f" || bad "$f 是 Windows 換行（CRLF），在 Linux 無法執行"
 done
