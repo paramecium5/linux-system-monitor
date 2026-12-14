@@ -39,6 +39,7 @@
 | `lib/collect.sh` | 階段一：收集磁碟 %、記憶體 %、系統負載 ×100、指定程序狀態（皆為純整數） |
 | `lib/evaluate.sh` | 階段二：比對門檻變數，判定 `OK` / `WARNING` 並整理異常原因 |
 | `lib/record.sh` | 階段二/三：附加寫入時間戳 `monitor.log`、單標題 7 欄 `metrics.csv`、輸出對齊總表 |
+| `lib/alert.sh` | 進階告警：串接開源推播工具 `ntfy`，異常（`WARNING` / `UNREACHABLE`）時自動推播通知 |
 | `docker/`、`docker-compose.yml` | 容器化打包「監控端（Ubuntu 24.04 + cron）」與「Grafana CSV 儀表板」 |
 
 ---
@@ -81,13 +82,30 @@ chmod +x monitor.sh setup.sh
 
 ## 三、進階部署：Docker 監控端 ＋ Grafana CSV 儀表板
 
-確認宿主機已安裝 Docker，且已完成上述 `hosts.txt` 與 `~/.ssh` 設定後：
+確認宿主機已安裝 Docker 與 Compose v2 外掛，且已完成上述 `hosts.txt` 與 `~/.ssh` 設定後啟動：
+
 ```bash
+# Ubuntu 若尚未安裝 Docker / Compose v2 外掛（執行 docker compose 報 unknown shorthand flag: 'd' 時）：
+sudo apt update && sudo apt install -y docker.io docker-compose-v2
+
+# 建置並啟動監控端與 Grafana
 docker compose up -d --build
 ```
+> 若使用 Docker 官方套件庫安裝，`docker-compose-v2` 改裝 `docker-compose-plugin`；若出現 `permission denied`，請在指令前加 `sudo` 或執行 `sudo usermod -aG docker $USER && newgrp docker`。
 - `monitor` 容器會自動修正掛載進來的 SSH 金鑰權限（700/600）、立即跑一次初次巡邏，並每 5 分鐘透過 `cron` 更新 `data/metrics.csv` 與 `data/monitor.log`。
 - 開啟瀏覽器前往 `http://localhost:3000`，即可直接看到自動載入的 Grafana 儀表板（免登入可瀏覽，管理員預設 `admin` / `admin`）。
 - 停止容器：`docker compose down`
+
+### 開啟 ntfy 開源異常告警推播（選用）
+1. 在手機安裝 **ntfy** App，或用瀏覽器開啟 `https://ntfy.sh/<你的專屬主題名>`（建議加一段亂數避免撞名，例如 `lsm-team01-8f3k2a`）。
+2. 在專案根目錄建立 `.env`（已列入 `.gitignore`，不會進 Git）：
+   ```bash
+   ALERT_ENABLED=true
+   NTFY_TOPIC="lsm-team01-8f3k2a"
+   # 若希望僅在狀態變化或恢復時通知（避免 cron 每 5 分鐘重複洗版），可改為 true：
+   ALERT_ON_CHANGE_ONLY=false
+   ```
+3. 調低門檻或讓任一主機離線後執行 `./monitor.sh`，即可在手機 / 瀏覽器即時收到推播通知。
 
 ---
 

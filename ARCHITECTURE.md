@@ -17,12 +17,12 @@
 ┌──────────────────────────────────────────────┴───────────────────────────────┐
 │  監控端（原生 Ubuntu + user crontab，或 Docker monitor 容器 + /etc/cron.d）    │
 │                                                                              │
-│  [入口] monitor.sh ──source──▶ config.env（門檻、路徑、超時設定）             │
+│  [入口] monitor.sh ──source──▶ config.env + .env（門檻、路徑、告警設定）      │
 │           │                    hosts.txt（目標主機清單，不進版控）             │
 │           ├──▶ lib/collect.sh   (Stage 1: 單次 SSH / 本機收集 4 項純整數指標) │
 │           ├──▶ lib/evaluate.sh  (Stage 2: 純整數門檻判定 OK / WARNING)        │
 │           ├──▶ lib/record.sh    (Stage 2/3: 寫入 log、7 欄 CSV、終端機總表)   │
-│           └──▶ [選用擴充點] lib/alert.sh (notify_host_status hook)            │
+│           └──▶ lib/alert.sh     (進階告警: ntfy 推播 notify_host_status)      │
 └─────────────────────────┬──────────────────────────┬─────────────────────────┘
                      SSH  │ (BatchMode, Timeout=5s)  │ SSH
                           ▼                          ▼
@@ -38,10 +38,12 @@
 | 路徑 | 角色與職責 |
 | :--- | :--- |
 | [monitor.sh](monitor.sh) | 主入口（CLI 與 `cron` 共用）。負責補齊 `PATH`、載入設定與函式庫、解析 `--local` 模式或逐行讀取 `hosts.txt`，編排每台主機的收集→判斷→記錄流程。 |
-| [config.env](config.env) | 集中式設定檔。定義告警門檻（`DISK_THRESHOLD`、`MEM_THRESHOLD`、`LOAD100_THRESHOLD`）、目標程序（`TARGET_PROC`）、`SSH_TIMEOUT`、檔案路徑與 `ALERT_ENABLED`。 |
+| [config.env](config.env) | 集中式設定檔。定義告警門檻（`DISK_THRESHOLD`、`MEM_THRESHOLD`、`LOAD100_THRESHOLD`）、目標程序（`TARGET_PROC`）、`SSH_TIMEOUT`、檔案路徑與 `ntfy` 告警參數（可由不進版控的 `.env` 覆蓋）。 |
 | [lib/collect.sh](lib/collect.sh) | **指標收集層**。提供 `collect_metrics` 統一入口，依 `host` 是否為 `local` 分派至 `collect_local_metrics` 或 `collect_remote_metrics`，輸出 4 個純非負整數指標。 |
 | [lib/evaluate.sh](lib/evaluate.sh) | **狀態評估層**。提供 `evaluate_metrics` 與 `format_load100`，依門檻計算 `OK` / `WARNING` 並組合異常原因字串。 |
 | [lib/record.sh](lib/record.sh) | **持久化與輸出層**。提供 `init_storage`、`append_log`、`append_csv` 與終端機對齊總表輸出函式（`print_table_header` / `print_table_row` / `print_table_footer`）。 |
+| [lib/alert.sh](lib/alert.sh) | **告警推播層**。實作 `notify_host_status`，在 `ALERT_ENABLED=true` 且設定 `NTFY_TOPIC` 時以 `curl` 發送 `ntfy` 異常通知（支援 `ALERT_ON_CHANGE_ONLY` 狀態去重與恢復通知）。 |
+| [tests/verify.sh](tests/verify.sh) | **自我檢驗腳本**。逐項驗證題本 21 項驗收指標，於暫存目錄起臨時 `sshd` 模擬多機環境，不更動正式設定與資料。 |
 | [setup.sh](setup.sh) | 互動式環境初始化腳本（針對會還原的教室/測試機設計）：產生無密語 `ed25519` 金鑰、寫入 `~/.ssh/config` 與 `hosts.txt`、執行 `ssh-copy-id` 與首次主機金鑰信任、安裝使用者 `crontab`。 |
 | [hosts.txt.example](hosts.txt.example) | 主機清單範本（實際的 `hosts.txt` 已列入 [.gitignore](.gitignore)）。支援 SSH config 別名、`user@ip` 或特殊字面值 `local`。 |
 | [docker-compose.yml](docker-compose.yml) | 編排 `monitor` 與 `grafana` 兩個服務，透過 `./data` bind mount 共享 CSV 資料。 |
@@ -57,8 +59,8 @@
 
 ### 3.1 啟動與模組載入（`monitor.sh`）
 1. 在 [monitor.sh#L2](monitor.sh#L2) 啟用 `set -euo pipefail`，並於 [monitor.sh#L15-L16](monitor.sh#L15-L16) 明確重設標準 `PATH` 與計算絕對路徑 `SCRIPT_DIR`（確保在 `cron` 極簡環境下不依賴當前工作目錄）。
-2. 依序 `source` 載入 `config.env`、`lib/collect.sh`、`lib/evaluate.sh`、`lib/record.sh`（[monitor.sh#L20-L26](monitor.sh#L20-L26)）。
-3. **預留擴充點**：若 `ALERT_ENABLED=true` 且 `lib/alert.sh` 存在，會動態載入（[monitor.sh#L29-L32](monitor.sh#L29-L32)），並在每台主機檢查結束後呼叫 `notify_host_status "$ts" "$host" "$HOST_STATUS" "$HOST_REASONS"`（[monitor.sh#L67-L69](monitor.sh#L67-L69)）。目前倉庫內尚未實作 `lib/alert.sh`。
+2. 依序 `source` 載入 `config.env`、本地覆蓋檔 `.env`（若存在，不進版控）、`lib/collect.sh`、`lib/evaluate.sh`、`lib/record.sh`。
+3. **進階告警掛鉤**：若 `ALERT_ENABLED=true` 且 `lib/alert.sh` 存在，會動態載入 [lib/alert.sh](lib/alert.sh)，並在每台主機檢查結束後呼叫 `notify_host_status "$ts" "$host" "$HOST_STATUS" "$HOST_REASONS"`，以 `curl` 推播至 `ntfy`（失敗僅輸出 `[WARN]`，不中斷後續主機巡邏）。
 4. `main()`（[monitor.sh#L72-L122](monitor.sh#L72-L122)）呼叫 `init_storage` 建立 `DATA_DIR`；僅在 `CSV_FILE` 不存在或為空（`[ ! -s "$CSV_FILE" ]`）時寫入單次 CSV 標題列（[lib/record.sh#L11-L19](lib/record.sh#L11-L19)）。
 5. 主機清單解析（[monitor.sh#L107-L118](monitor.sh#L107-L118)）：逐行讀取 `HOSTS_FILE`，處理無結尾換行（`|| [ -n "$raw_line" ]`）、剝除 Windows CRLF（`${raw_line%$'\r'}`）、去除前後空白，並略過空行與 `#` 註解行。
 
@@ -108,11 +110,11 @@
 
 ## 5. 建置、測試與除錯現況
 
-- **無編譯步驟、無自動化測試套件**：倉庫目前沒有 unit/integration test 框架（如 `bats`）或 CI 設定。
-- **現有驗證方式**（詳見 [README.md#L94-L120](README.md#L94-L120)）：
+- **無編譯步驟，附帶獨立自我檢驗腳本**：[tests/verify.sh](tests/verify.sh) 可於暫存目錄以臨時 `sshd` 自動驗證 21 項驗收指標，不影響本機 `~/.ssh`、`crontab`、`hosts.txt` 或 `data/`。
+- **現有驗證方式**（詳見 [README.md](README.md)）：
   - 本機快速煙霧測試：`./monitor.sh --local`
-  - 路徑隔離測試：[config.env#L21-L25](config.env#L21-L25) 的路徑變數（`SCRIPT_DIR`、`HOSTS_FILE`、`DATA_DIR`、`LOG_FILE`、`CSV_FILE`）使用 `${VAR:-default}`，可在執行時由環境變數暫時覆寫（例如 `DATA_DIR=/tmp/test ./monitor.sh --local`）。
-  - **注意**：[config.env#L8-L17](config.env#L8-L17) 的門檻與參數（`DISK_THRESHOLD`、`MEM_THRESHOLD`、`LOAD100_THRESHOLD`、`TARGET_PROC`、`SSH_TIMEOUT`、`ALERT_ENABLED`）是**直接賦值**而非 `${VAR:-default}`，因此**無法**僅靠環境變數覆寫，需修改 `config.env` 或在測試前另行處理。
+  - 路徑與告警參數覆寫：`config.env` 的路徑變數（`SCRIPT_DIR`、`HOSTS_FILE`、`DATA_DIR`、`LOG_FILE`、`CSV_FILE`）與告警參數（`ALERT_ENABLED`、`NTFY_*`、`ALERT_ON_CHANGE_ONLY`）皆使用 `${VAR:-default}`，可由環境變數或本地 `.env` 覆寫。
+  - **注意**：門檻與巡邏參數（`DISK_THRESHOLD`、`MEM_THRESHOLD`、`LOAD100_THRESHOLD`、`TARGET_PROC`、`SSH_TIMEOUT`）在 `config.env` 仍為直接賦值，如需於本機覆寫可寫進 `.env`。
   - 靜態檢查與追蹤：`monitor.sh` 已標註 `# shellcheck source=...` 註解，可直接用 `shellcheck` 檢查；執行期除錯可用 `bash -x ./monitor.sh`。
 
 ---
