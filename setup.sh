@@ -154,10 +154,14 @@ else
         } >> "$ENV_FILE"
         echo "  -> 已寫入 ${ENV_FILE}，請在手機 ntfy App 訂閱主題: ${topic}"
 
-        if ! command -v curl >/dev/null 2>&1; then
-            echo "     [WARN] 找不到 curl，請先執行 sudo apt install -y curl，否則不會推播" >&2
-        elif curl -fsS -m 5 -H "Title: linux-system-monitor" -d "ntfy 設定完成" "https://ntfy.sh/${topic}" >/dev/null; then
+        # shellcheck source=lib/alert.sh
+        source "${SCRIPT_DIR}/lib/alert.sh"
+        ntfy_rc=0
+        send_ntfy_post "https://ntfy.sh/${topic}" 5 "linux-system-monitor" "" "" "ntfy 設定完成" || ntfy_rc=$?
+        if [ "$ntfy_rc" -eq 0 ]; then
             echo "  -> 已送出測試通知"
+        elif [ "$ntfy_rc" -eq 127 ]; then
+            echo "     [WARN] 找不到 curl 或 wget，請先執行 sudo apt install -y curl，否則不會推播" >&2
         else
             echo "     [WARN] 測試通知送出失敗，請檢查網路" >&2
         fi

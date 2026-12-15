@@ -1,3 +1,32 @@
+send_ntfy_post() {
+    local url="$1"
+    local timeout="$2"
+    local title="$3"
+    local priority="$4"
+    local tags="$5"
+    local body="$6"
+
+    if command -v curl >/dev/null 2>&1; then
+        local args=(-fsS -m "$timeout")
+        if [ -n "$title" ]; then args+=(-H "Title: ${title}"); fi
+        if [ -n "$priority" ]; then args+=(-H "Priority: ${priority}"); fi
+        if [ -n "$tags" ]; then args+=(-H "Tags: ${tags}"); fi
+        curl "${args[@]}" -d "$body" "$url" >/dev/null 2>&1
+        return $?
+    fi
+
+    if command -v wget >/dev/null 2>&1; then
+        local args=(-q -O /dev/null --timeout="$timeout" --tries=1)
+        if [ -n "$title" ]; then args+=(--header="Title: ${title}"); fi
+        if [ -n "$priority" ]; then args+=(--header="Priority: ${priority}"); fi
+        if [ -n "$tags" ]; then args+=(--header="Tags: ${tags}"); fi
+        wget "${args[@]}" --post-data="$body" "$url" >/dev/null 2>&1
+        return $?
+    fi
+
+    return 127
+}
+
 notify_host_status() {
     local ts="$1"
     local host="$2"
@@ -12,20 +41,14 @@ notify_host_status() {
         return 0
     fi
 
-    if ! command -v curl >/dev/null 2>&1; then
-        echo "[WARN] 找不到 curl，略過 ntfy 告警推播" >&2
-        return 0
-    fi
-
     local prev_status=""
     local state_dir="${DATA_DIR}/alert_state"
     local safe_host state_file=""
     if [ "$on_change_only" = "true" ]; then
-        mkdir -p "$state_dir"
         safe_host="$(printf '%s' "$host" | tr -c 'a-zA-Z0-9._-' '_')"
         state_file="${state_dir}/${safe_host}.status"
         if [ -f "$state_file" ]; then
-            prev_status="$(cat "$state_file")"
+            prev_status="$(cat "$state_file" 2>/dev/null || true)"
         fi
 
         if [ "$status" = "$prev_status" ]; then
@@ -73,16 +96,17 @@ notify_host_status() {
             ;;
     esac
 
-    if curl -fsS -m "$timeout" \
-        -H "Title: ${title}" \
-        -H "Priority: ${priority}" \
-        -H "Tags: ${tags}" \
-        -d "$body" \
-        "${server%/}/${topic}" >/dev/null 2>&1; then
-        # 推播成功才記錄狀態，失敗的下一輪會再送一次
+    local rc=0
+    send_ntfy_post "${server%/}/${topic}" "$timeout" "$title" "$priority" "$tags" "$body" || rc=$?
+
+    if [ "$rc" -eq 0 ]; then
         if [ -n "$state_file" ]; then
-            printf '%s' "$status" > "$state_file"
+            if ! (mkdir -p "$state_dir" && printf '%s' "$status" > "$state_file") 2>/dev/null; then
+                echo "[WARN] 無法寫入告警狀態檔 (${state_file})，請檢查目錄權限" >&2
+            fi
         fi
+    elif [ "$rc" -eq 127 ]; then
+        echo "[WARN] 找不到 curl 或 wget，略過 ntfy 告警推播" >&2
     else
         echo "[WARN] ntfy 推播失敗 (${host})" >&2
     fi

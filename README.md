@@ -106,13 +106,15 @@ docker compose up -d --build
 > ```
 > 若出現 `permission denied`，請執行 `sudo usermod -aG docker $USER && newgrp docker`。不要改用 `sudo docker compose`，`${HOME}` 會變成 `/root`，容器就讀不到你的 SSH 金鑰。
 - `monitor` 容器會自動修正掛載進來的 SSH 金鑰權限（700/600）、立即跑一次初次巡邏，並每 5 分鐘透過 `cron` 更新 `data/metrics.csv` 與 `data/monitor.log`。
+- 宿主機 `crontab` 與 Docker `monitor` 容器請二選一，不要同時啟用。兩者共用同一個 `data/` 目錄時會交錯寫入 `cron.log` 與 `metrics.csv`，且容器以 `root` 建立的 `data/alert_state` 會導致宿主機沒有寫入權限。若已使用宿主機 `crontab`、只想開 Grafana 看圖表，改執行 `docker compose up -d --no-deps grafana`。
 - 開啟瀏覽器前往 `http://localhost:3000`，即可直接看到自動載入的 Grafana 儀表板（免登入可瀏覽，管理員預設 `admin` / `admin`）。
 - 停止容器：`docker compose down`
 
 ### 開啟 ntfy 開源異常告警推播（選用）
-1. 執行 `./setup.sh`，最後一題選 `y`。主題名可直接用預設的亂數名稱，因為知道名稱的人都能看到通知內容。
-2. 在手機 **ntfy** App 訂閱該主題，或用瀏覽器開啟 `https://ntfy.sh/<主題名>`。
-3. 調低門檻或讓任一主機離線後執行 `./monitor.sh`，即可在手機 / 瀏覽器即時收到推播通知。
+1. 宿主機推播會優先使用 `curl`，找不到時改用 `wget`。若兩者皆未安裝，先執行 `sudo apt update && sudo apt install -y curl`。
+2. 執行 `./setup.sh`，最後一題選 `y`。主題名可直接用預設的亂數名稱，因為知道名稱的人都能看到通知內容。
+3. 在手機 **ntfy** App 訂閱該主題，或用瀏覽器開啟 `https://ntfy.sh/<主題名>`。
+4. 調低門檻或讓任一主機離線後執行 `./monitor.sh`，即可在手機 / 瀏覽器即時收到推播通知。
 
 設定存放在專案根目錄的 `.env`（已列入 `.gitignore`，重新 clone 後要再設定一次）：
 ```bash
