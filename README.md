@@ -153,3 +153,13 @@ Docker 版也讀取同一份 `.env`，修改後執行 `docker compose up -d` 生
 - **嚴禁上傳或打包私鑰**：SSH 私鑰必須永遠放在 `~/.ssh/`，`.gitignore` 已預設排除 `id_ed25519*`、`*.pem`、`.env` 與 `data/`。繳交壓縮檔前請再次確認不含私鑰或 GitHub Token。
 - **好好的機器被判 `UNREACHABLE`**：檢查是否已手動 `ssh <主機>` 信任主機金鑰、目標機是否有 `openssh-server` 監聽、VirtualBox 連接埠轉送與 Windows 防火牆是否放行。
 - **除錯指令**：執行 `bash -x ./monitor.sh` 可逐行展開每個變數與指令實際執行結果。
+
+---
+
+## 六、環境架設與遇到的困難
+
+本專題採用**教室多台實體電腦 Windows ＋ VirtualBox Ubuntu 24.04 虛擬機**跨網路實測（平時開發則搭配單機模式與自動化測試腳本驗證）：
+
+1. **教室電腦重開機還原導致金鑰與主機指紋消失**：每次還原後 `~/.ssh` 與 `crontab` 皆被清空，`BatchMode=yes` 會因未記錄 `known_hosts` 直接判定 `UNREACHABLE`。解法是撰寫 `setup.sh`，開機後一鍵產生無密語 `ed25519` 金鑰、設定 VirtualBox NAT 連接埠轉送（`2222 -> 22`）對應的 `~/.ssh/config` 別名，並以 `StrictHostKeyChecking=accept-new` 自動完成首次指紋信任與排程寫入。
+2. **教室 Ubuntu 桌面版未預裝 `curl` 導致 `ntfy` 無法推播**：實測發現乾淨 Ubuntu Desktop 僅內建 `wget` 而無 `curl`，且原本先檢查工具才過濾 `OK` 狀態，造成正常列也被警告洗版。解法是在 `lib/alert.sh` 先過濾 `OK` 與未變更狀態，並實作 `curl` 優先、自動切換 `wget` 備援推播。
+3. **宿主機 `crontab` 與 Docker `monitor` 容器雙重排程衝突**：同時啟動宿主機排程與 `docker compose up -d` 時，容器內第二個 `cron` 因橋接網路連不到教室 VM 而寫入假 `UNREACHABLE`，並以 `root` 建立 `data/alert_state`。解法是確立單一排程原則（宿主機排程搭配 `docker compose up -d --no-deps grafana` 唯讀看圖），並在 `lib/alert.sh` 加上狀態檔寫入權限保護。
