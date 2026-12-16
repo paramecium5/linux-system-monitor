@@ -22,3 +22,8 @@ hosts.txt
 *:Zone.Identifier
 .DS_Store
 Thumbs.db
+
+# === 課程題本、簡報與本機測試截圖（僅留本機，不進版控） ===
+readme/
+Screenshots/
+screenshots/
