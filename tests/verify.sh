@@ -290,6 +290,7 @@ eq "執行 3 次後的標題列數" "$(grep -c '^timestamp,' "$(csv)")" 1
 check "標題列在第一行" grep -q '^timestamp,' <(head -1 "$(csv)")
 eq "資料列數" "$(tail -n +2 "$(csv)" | wc -l)" 9
 eq "欄位數（離線主機也要對齊）" "$(awk -F, '{print NF}' "$(csv)" | sort -u | paste -sd' ')" 7
+check "CSV 時間戳含 ISO-8601 時區偏移（對齊 Grafana）" grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([+-][0-9]{2}:[0-9]{2}|Z),' <(tail -n +2 "$(csv)")
 
 item 2-6 2 "cron 設定正確，能自動定時執行"
 cron_ok() { # 檢查一行 crontab 的寫法
@@ -454,7 +455,7 @@ import csv, sys
 from datetime import datetime
 times = {}
 for r in csv.DictReader(open(sys.argv[1], encoding="utf-8")):
-    times.setdefault(r["host"], []).append(datetime.strptime(r["timestamp"], "%Y-%m-%d %H:%M:%S"))
+    times.setdefault(r["host"], []).append(datetime.strptime(r["timestamp"][:19].replace("T", " "), "%Y-%m-%d %H:%M:%S"))
 print(max([sum(270 <= (b - a).total_seconds() <= 330 for a, b in zip(t, t[1:])) for t in times.values()] or [0]))
 EOF
 )"

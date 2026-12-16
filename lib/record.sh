@@ -42,11 +42,16 @@ append_csv() {
     local mem="${5:-}"
     local load100="${6:-}"
     local proc="${7:-}"
+    local csv_ts="$ts"
+
+    if [[ "$csv_ts" == *" "* ]]; then
+        csv_ts="${csv_ts/ /T}$(date '+%:z')"
+    fi
 
     if [ "$status" = "UNREACHABLE" ]; then
-        echo "${ts},${host},UNREACHABLE,,,," >> "$CSV_FILE"
+        echo "${csv_ts},${host},UNREACHABLE,,,," >> "$CSV_FILE"
     else
-        echo "${ts},${host},${status},${disk},${mem},${load100},${proc}" >> "$CSV_FILE"
+        echo "${csv_ts},${host},${status},${disk},${mem},${load100},${proc}" >> "$CSV_FILE"
     fi
 }
 
