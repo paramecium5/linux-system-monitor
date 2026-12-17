@@ -23,7 +23,8 @@ hosts.txt
 .DS_Store
 Thumbs.db
 
-# === 課程題本、簡報與本機測試截圖（僅留本機，不進版控） ===
-readme/
+# === 課程題本、簡報與本機測試截圖（僅留本機，不進版控；僅保留完成版簡報） ===
+readme/*
+!readme/期末專題報告_已完成版.pptx
 Screenshots/
 screenshots/
